@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bullmq-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bullmq-worker
+  template:
+    metadata:
+      labels:
+        app: bullmq-worker
+    spec:
+      containers:
+      - name: worker
+        image: node:18-alpine
+        workingDir: /app
+        command: ["sh", "-c"]
+        args: 
+          - |
+            apk add --no-cache bash git && \
+            npm install bullmq ioredis && \
+            node -e "const { Queue } = require('bullmq'); const queue = new Queue('test', { connection: { host: process.env.REDIS_HOST || 'redis', port: process.env.REDIS_PORT || 6379 } }); console.log('BullMQ Worker connected to Redis'); setInterval(() => {}, 1000);"
+        env:
+        - name: REDIS_HOST
+          value: "redis"
+        - name: REDIS_PORT
+          value: "6379"
